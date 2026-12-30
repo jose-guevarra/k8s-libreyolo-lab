@@ -51,7 +51,7 @@ app.mount("/metrics", make_asgi_app())
 
 @app.get("/livez")
 def livez():
-    return {"ok": True, "version": "0.1.1"}
+    return {"ok": True}
 
 
 @app.get("/readyz")
