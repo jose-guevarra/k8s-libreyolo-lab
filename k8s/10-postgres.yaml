@@ -1,0 +1,43 @@
+# Create the Secret first; see Milestone 3. Never commit it.
+apiVersion: v1
+kind: Service
+metadata: {name: postgres, namespace: vision}
+spec:
+  clusterIP: None            # headless: stable DNS name postgres-0.postgres
+  selector: {app: postgres}
+  ports: [{name: pg, port: 5432}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: postgres, namespace: vision}
+spec:
+  serviceName: postgres
+  replicas: 1                # more replicas would NOT replicate data
+  selector: {matchLabels: {app: postgres}}
+  template:
+    metadata: {labels: {app: postgres}}
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:18
+          args: [-c, shared_buffers=32MB, -c, max_connections=50]
+          ports: [{containerPort: 5432}]
+          env:
+            - {name: POSTGRES_USER, value: vision}
+            - {name: POSTGRES_DB, value: vision}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: pg-auth, key: password}}
+            - {name: PGDATA, value: /var/lib/postgresql/18/docker}
+          volumeMounts: [{name: data, mountPath: /var/lib/postgresql}]
+          readinessProbe:
+            exec: {command: [pg_isready, -U, vision]}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 256Mi}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: local-path
+        resources: {requests: {storage: 5Gi}}

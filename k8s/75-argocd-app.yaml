@@ -1,0 +1,12 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: detector, namespace: argocd}
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/jose-guevarra/k8s-libreyolo-lab.git
+    targetRevision: main
+    path: overlays/prod
+  destination: {server: https://kubernetes.default.svc, namespace: vision}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}

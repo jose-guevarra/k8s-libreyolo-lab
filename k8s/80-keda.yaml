@@ -1,0 +1,28 @@
+# Needs KEDA and your worker Deployment (labels app: worker); see Milestone 8.
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata: {name: pg, namespace: vision}
+spec:
+  secretTargetRef:
+    - {parameter: password, name: pg-app, key: password}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata: {name: worker, namespace: vision}
+spec:
+  scaleTargetRef: {name: worker}
+  minReplicaCount: 0
+  maxReplicaCount: 4
+  cooldownPeriod: 60
+  triggers:
+    - type: postgresql
+      authenticationRef: {name: pg}
+      metadata:
+        host: pg-rw.vision.svc.cluster.local
+        port: "5432"
+        userName: vision
+        dbName: vision
+        sslmode: require
+        # Count running jobs too, or workers can be stopped mid-job.
+        query: "SELECT count(*) FROM jobs WHERE status IN ('queued','running')"
+        targetQueryValue: "5"

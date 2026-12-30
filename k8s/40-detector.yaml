@@ -1,0 +1,74 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: detector, namespace: vision}
+data:
+  MODEL_PATH: /models/LibreYOLO9t.onnx
+  CONF_THRESHOLD: "0.25"
+  PGHOST: postgres
+  PGUSER: vision
+  PGDATABASE: vision
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: detector, namespace: vision}
+spec:                        # no replicas field: the HPA owns it
+  selector: {matchLabels: {app: detector}}
+  strategy:
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  template:
+    metadata: {labels: {app: detector}}
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: {matchLabels: {app: detector}}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: detector
+          image: ghcr.io/jose-guevarra/detector:0.1.0
+          ports: [{name: http, containerPort: 8000}]
+          envFrom: [{configMapRef: {name: detector}}]
+          env:
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: pg-auth, key: password}}
+            - name: POD_NAME
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+            - name: NODE_NAME
+              valueFrom: {fieldRef: {fieldPath: spec.nodeName}}
+          volumeMounts:
+            - {name: models, mountPath: /models, readOnly: true}
+            - {name: images, mountPath: /data/images}
+          startupProbe:        # allows 2.5 minutes for import and model load
+            httpGet: {path: /livez, port: http}
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:       # does not check the database, on purpose
+            httpGet: {path: /livez, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 250m, memory: 256Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+      volumes:
+        - name: models
+          persistentVolumeClaim: {claimName: models}
+        - name: images
+          persistentVolumeClaim: {claimName: images}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: detector, namespace: vision}
+spec:
+  selector: {app: detector}
+  ports: [{name: http, port: 80, targetPort: http}]

@@ -1,0 +1,8 @@
+# Needs kube-prometheus-stack installed first; see Milestone 7.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata: {name: detector, namespace: vision}
+spec:
+  selector: {matchLabels: {app: detector}}
+  podMetricsEndpoints:
+    - {port: http, path: /metrics/, interval: 15s}   # the trailing slash matters
