@@ -5,6 +5,7 @@ resources:
   - 10-postgres.yaml
   - 20-storage.yaml
   - 40-detector.yaml
+  - 45-worker.yaml
   - 50-hpa.yaml
   - 70-pdb.yaml
   - 71-networkpolicy.yaml
