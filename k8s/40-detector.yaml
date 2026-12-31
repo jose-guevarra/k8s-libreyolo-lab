@@ -4,7 +4,7 @@ metadata: {name: detector, namespace: vision}
 data:
   MODEL_PATH: /models/LibreYOLO9t.onnx
   CONF_THRESHOLD: "0.25"
-  PGHOST: postgres
+  PGHOST: pg-rw
   PGUSER: vision
   PGDATABASE: vision
 ---
@@ -34,7 +34,7 @@ spec:                        # no replicas field: the HPA owns it
           envFrom: [{configMapRef: {name: detector}}]
           env:
             - name: PGPASSWORD
-              valueFrom: {secretKeyRef: {name: pg-auth, key: password}}
+              valueFrom: {secretKeyRef: {name: pg-app, key: password}}
             - name: POD_NAME
               valueFrom: {fieldRef: {fieldPath: metadata.name}}
             - name: NODE_NAME
