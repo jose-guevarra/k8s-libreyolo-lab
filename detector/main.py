@@ -121,6 +121,6 @@ def upload_videos(file: UploadFile):
         partial.rename(final)
     finally:    # always runs
         partial.unlink(missing_ok=True)
-    with pool.connection as c:
+    with pool.connection() as c:
         c.execute("INSERT INTO videos (id) VALUES (%s)", (video_id,))
     return {"video_id": video_id, "status": "queued"}
