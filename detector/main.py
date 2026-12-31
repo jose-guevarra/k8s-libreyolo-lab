@@ -76,19 +76,10 @@ def detect(file: UploadFile):
             raise HTTPException(400, "not an image")
         img.thumbnail((1920, 1920))
         img.save(IMAGE_DIR / f"{image_id}.jpg")
-    #    with LATENCY.time():
-    #        r = model(img, conf=CONF)
-    #rows = [(image_id, r.names[int(k)], float(s), *map(float, b), POD)
-    #        for b, s, k in zip(r.boxes.xyxy, r.boxes.conf, r.boxes.cls)]
-    rows = [(image_id)]
-    with pool.connection() as c, c.cursor() as cur:
-        cur.executemany(
-            "INSERT INTO jobs (image_id)"
-            " VALUES (%s)", rows)
-    return {
-            "image_id": str(image_id), "pod": POD, "node": NODE,
-            "jobs": [{"job_id": str(x)} for x in rows]
-    }
+    with pool.connection() as c:
+        job = c.execute("INSERT INTO jobs (image_id) VALUES (%s) RETURNING id",
+                        (image_id,)).fetchone()
+    return {"job_id": job["id"], "image_id": str(image_id), "status": "queued"}
 
 
 @app.get("/detections")
