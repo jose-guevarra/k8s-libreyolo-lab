@@ -97,3 +97,30 @@ def jobs(
     with pool.connection() as c:
         return c.execute("SELECT * FROM jobs WHERE id = %s ORDER BY id DESC LIMIT %s",
                          (id, min(limit, 200),)).fetchall()
+
+
+CHUNK = 1024 * 1024          # 1 MB at a time
+MAX_SIZE = 500
+MAX_VIDEO = MAX_SIZE * CHUNK      # 500 MB
+
+@app.post("/videos", status_code=202)
+def upload_videos(file: UploadFile):
+    video_id = uuid.uuid4()
+    final = IMAGE_DIR / f"{video_id}.mp4"
+    partial = IMAGE_DIR / f"{video_id}.part"
+    size = 0
+    try:
+        with open(partial, "wb") as out:
+            while chunk := file.file.read(CHUNK):
+                size += len(chunk)
+                if size > MAX_VIDEO:
+                    raise HTTPException(423, f"Video is larger than {MAX_SIZE} MB")
+                out.write(chunk)
+        if (size == 0):
+            raise HTTPException(400, "empty file")
+        partial.rename(final)
+    finally:    # always runs
+        partial.unlink(missing_ok=True)
+    with pool.connection as c:
+        c.execute("INSERT INTO videos (id) VALUES (%s)", (video_id,))
+    return {"video_id": video_id, "status": "queued"}
