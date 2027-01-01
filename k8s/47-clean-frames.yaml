@@ -1,0 +1,35 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: clean-frames, namespace: vision}
+spec:
+  schedule: "0 3 * * *"              # every day at 03:00
+  timeZone: America/Los_Angeles      # without this, the time is usually UTC
+  concurrencyPolicy: Forbid          # never run two at once
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata: {labels: {app: clean-frames}}
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001         # same user that wrote the frames
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: clean
+              image: busybox:1.37
+              command: [find, /data/images/frames, -type, f, -mtime, "+1", -print, -delete]
+              volumeMounts:
+                - {name: images, mountPath: /data/images}
+              resources:
+                requests: {cpu: 50m, memory: 32Mi}
+                limits: {memory: 64Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL]}
+          volumes:
+            - name: images
+              persistentVolumeClaim: {claimName: images}

@@ -6,6 +6,7 @@ resources:
   - 20-storage.yaml
   - 40-detector.yaml
   - 45-worker.yaml
+  - 47-clean-frames.yaml
   - 50-hpa.yaml
   - 70-pdb.yaml
   - 71-networkpolicy.yaml
