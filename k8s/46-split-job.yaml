@@ -1,7 +1,7 @@
 # Template: replace VIDEO_ID, then apply. Do not list this in kustomization.yaml.
 apiVersion: batch/v1
 kind: Job
-metadata: {name: split-VIDEO_ID, namespace: vision}
+metadata: {name: split-a3c95006-07ee-491f-b5ff-d57f7a3bed30, namespace: vision}
 spec:
   backoffLimit: 2                    # try again twice if it fails
   ttlSecondsAfterFinished: 86400     # remove the finished Job after a day
@@ -16,7 +16,7 @@ spec:
       containers:
         - name: split
           image: ghcr.io/jose-guevarra/detector:TAG
-          command: [python, -u, split.py, VIDEO_ID]
+          command: [python, -u, split.py, a3c95006-07ee-491f-b5ff-d57f7a3bed30]
           envFrom: [{configMapRef: {name: detector}}]
           env:
             - name: PGPASSWORD

@@ -36,7 +36,7 @@ batches = [(video_id, first, min(first + BATCH - 1, total))
 
 # Step 3: queue every batch in one transation
 # libpq reads PGHOST, PGUSER, PGPASSWORD and PGDATABASE from the environment.
-with psycopg.connection("") as c, c.cursor() as cur:
+with psycopg.connect("") as c, c.cursor() as cur:
     cur.executemany(
         "INSERT INTO jobs (video_id, first_frame, last_frame) VALUES (%s, %s, %s)"
         " ON CONFLICT (video_id, first_frame) DO NOTHING", batches)
