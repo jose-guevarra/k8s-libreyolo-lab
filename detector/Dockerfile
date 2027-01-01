@@ -20,7 +20,9 @@ WORKDIR /app
 RUN pip install --no-cache-dir --no-deps libreyolo==1.8.0 \
  && pip install --no-cache-dir onnxruntime numpy Pillow opencv-python-headless PyYAML \
     requests fastapi uvicorn python-multipart "psycopg[binary,pool]" prometheus-client
-COPY main.py worker.py ./
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+COPY main.py worker.py split.py ./
 RUN useradd -u 10001 app
 USER 10001
 # One shared memory arena: without this, memory grows with concurrent requests

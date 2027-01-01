@@ -1,0 +1,34 @@
+# Template: replace VIDEO_ID, then apply. Do not list this in kustomization.yaml.
+apiVersion: batch/v1
+kind: Job
+metadata: {name: split-VIDEO_ID, namespace: vision}
+spec:
+  backoffLimit: 2                    # try again twice if it fails
+  ttlSecondsAfterFinished: 86400     # remove the finished Job after a day
+  template:
+    metadata: {labels: {app: split}}
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: split
+          image: ghcr.io/jose-guevarra/detector:TAG
+          command: [python, -u, split.py, VIDEO_ID]
+          envFrom: [{configMapRef: {name: detector}}]
+          env:
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: pg-app, key: password}}
+          volumeMounts:
+            - {name: images, mountPath: /data/images}
+          resources:
+            requests: {cpu: 250m, memory: 256Mi}
+            limits: {cpu: "1", memory: 768Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+      volumes:
+        - name: images
+          persistentVolumeClaim: {claimName: images}
